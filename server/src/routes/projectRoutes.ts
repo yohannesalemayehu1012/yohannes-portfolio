@@ -14,6 +14,7 @@ interface ProjectRow {
   technologies: string;
   githubUrl: string;
   featured: number;
+  imageUrl: string;
 }
 
 interface Project {
@@ -24,25 +25,41 @@ interface Project {
   technologies: string[];
   githubUrl: string;
   featured: boolean;
+  imageUrl: string;
 }
+
+const httpUrl = (value: string) => {
+  try {
+    const url = new URL(value);
+    return url.protocol === "https:" || url.protocol === "http:";
+  } catch {
+    return false;
+  }
+};
 
 const projectSchema = z.object({
   title: z.string().trim().min(2).max(100),
   category: z.string().trim().min(2).max(60),
   description: z.string().trim().min(10).max(1000),
   technologies: z.array(z.string().trim().min(1).max(40)).min(1).max(15),
-  githubUrl: z.string().url().max(2048).refine(
-    (value) => {
-      try {
-        const url = new URL(value);
-        return url.protocol === "https:" || url.protocol === "http:";
-      } catch {
-        return false;
-      }
-    },
-    { message: "GitHub URL must use HTTP or HTTPS." },
-  ),
+  githubUrl: z.string().url().max(2048).refine(httpUrl, {
+    message: "GitHub URL must use HTTP or HTTPS.",
+  }),
   featured: z.boolean().default(false),
+  imageUrl: z.string().trim().max(2048).default("").refine(
+    (value) => {
+      if (!value) return true;
+
+      if (value.startsWith("/") && !value.startsWith("//")) {
+        return true;
+      }
+
+      return httpUrl(value);
+    },
+    {
+      message: "Image URL must be an HTTP/HTTPS URL or a local asset path.",
+    },
+  ),
 });
 
 type ProjectInput = z.infer<typeof projectSchema>;
@@ -56,6 +73,7 @@ function formatProject(row: ProjectRow): Project {
     technologies: JSON.parse(row.technologies) as string[],
     githubUrl: row.githubUrl,
     featured: row.featured === 1,
+    imageUrl: row.imageUrl || "",
   };
 }
 
@@ -159,9 +177,10 @@ router.post("/", requireAdmin, (req, res) => {
         description,
         technologies,
         githubUrl,
-        featured
+        featured,
+        imageUrl
       )
-      VALUES (?, ?, ?, ?, ?, ?)
+      VALUES (?, ?, ?, ?, ?, ?, ?)
     `);
 
     const inserted = insert.run(
@@ -171,6 +190,7 @@ router.post("/", requireAdmin, (req, res) => {
       JSON.stringify(project.technologies),
       project.githubUrl,
       project.featured ? 1 : 0,
+      project.imageUrl,
     );
 
     const row = db
@@ -226,7 +246,8 @@ router.put("/:id", requireAdmin, (req, res) => {
         description = ?,
         technologies = ?,
         githubUrl = ?,
-        featured = ?
+        featured = ?,
+        imageUrl = ?
       WHERE id = ?
     `);
 
@@ -237,6 +258,7 @@ router.put("/:id", requireAdmin, (req, res) => {
       JSON.stringify(project.technologies),
       project.githubUrl,
       project.featured ? 1 : 0,
+      project.imageUrl,
       id,
     );
 

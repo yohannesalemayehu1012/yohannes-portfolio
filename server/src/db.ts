@@ -27,6 +27,24 @@ db.exec(`
   );
 `);
 
+// Add imageUrl to existing projects without deleting existing data.
+const projectColumns = db
+  .prepare("PRAGMA table_info(projects)")
+  .all() as Array<{ name: string }>;
+
+const hasImageUrl = projectColumns.some(
+  (column) => column.name === "imageUrl",
+);
+
+if (!hasImageUrl) {
+  db.exec(`
+    ALTER TABLE projects
+    ADD COLUMN imageUrl TEXT NOT NULL DEFAULT '';
+  `);
+
+  console.log("Added imageUrl column to projects table.");
+}
+
 db.exec(`
   CREATE TABLE IF NOT EXISTS messages (
     id INTEGER PRIMARY KEY AUTOINCREMENT,

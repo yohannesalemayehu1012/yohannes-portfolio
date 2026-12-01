@@ -23,6 +23,7 @@ const emptyForm: ProjectInput = {
   technologies: [],
   githubUrl: "",
   featured: false,
+  imageUrl: "",
 };
 
 function AdminDashboard() {
@@ -118,6 +119,7 @@ function AdminDashboard() {
       technologies: project.technologies,
       githubUrl: project.githubUrl,
       featured: project.featured,
+      imageUrl: project.imageUrl || "",
     });
     setTechnologyText(project.technologies.join(", "));
     setError("");
@@ -670,6 +672,37 @@ function AdminDashboard() {
                   maxLength={2048}
                   required
                 />
+
+                <label htmlFor="project-image">Project image URL</label>
+                <input
+                  id="project-image"
+                  type="text"
+                  inputMode="url"
+                  value={form.imageUrl}
+                  onChange={(event) =>
+                    updateField("imageUrl", event.target.value)
+                  }
+                  placeholder="https://example.com/project-image.png"
+                  maxLength={2048}
+                />
+
+                <p className="admin-form-help">
+                  Enter an HTTPS or HTTP image URL. You can also use a local
+                  public asset path, such as /images/project.png.
+                </p>
+
+                {form.imageUrl.trim() && (
+                  <div className="admin-image-preview">
+                    <p>Image preview</p>
+                    <img
+                      src={form.imageUrl}
+                      alt="Project preview"
+                      onError={(event) => {
+                        event.currentTarget.style.display = "none";
+                      }}
+                    />
+                  </div>
+                )}
 
                 <label className="admin-featured-checkbox">
                   <input

@@ -1,3 +1,4 @@
+
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { getProjects, type Project } from "./services/projectService";
@@ -9,11 +10,17 @@ function ProjectDetails() {
   const [project, setProject] = useState<Project | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [imageFailed, setImageFailed] = useState(false);
 
   useEffect(() => {
     let active = true;
 
     async function loadProject() {
+      setLoading(true);
+      setError("");
+      setProject(null);
+      setImageFailed(false);
+
       try {
         const projectId = Number(id);
 
@@ -64,7 +71,10 @@ function ProjectDetails() {
             Loading project...
           </p>
         ) : error ? (
-          <div className="project-details-status project-details-error" role="alert">
+          <div
+            className="project-details-status project-details-error"
+            role="alert"
+          >
             <h2>Unable to load project</h2>
             <p>{error}</p>
           </div>
@@ -87,7 +97,21 @@ function ProjectDetails() {
             <h1>{project.title}</h1>
 
             {project.featured && (
-              <span className="featured-label">Featured Project</span>
+              <span className="featured-label">
+                Featured Project
+              </span>
+            )}
+
+            {/* Project image */}
+            {project.imageUrl && !imageFailed && (
+              <div className="project-details-image-wrapper">
+                <img
+                  className="project-details-image"
+                  src={project.imageUrl}
+                  alt={`${project.title} project screenshot`}
+                  onError={() => setImageFailed(true)}
+                />
+              </div>
             )}
 
             <div className="project-details-divider" />
@@ -119,7 +143,10 @@ function ProjectDetails() {
                 </a>
               )}
 
-              <Link to="/#projects" className="details-secondary-button">
+              <Link
+                to="/#projects"
+                className="details-secondary-button"
+              >
                 Back to all projects
               </Link>
             </div>

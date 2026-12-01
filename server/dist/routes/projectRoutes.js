@@ -3,21 +3,34 @@ import { z } from "zod";
 import { db } from "../db.js";
 import { requireAdmin } from "../middleware/auth.js";
 const router = Router();
+const httpUrl = (value) => {
+    try {
+        const url = new URL(value);
+        return url.protocol === "https:" || url.protocol === "http:";
+    }
+    catch {
+        return false;
+    }
+};
 const projectSchema = z.object({
     title: z.string().trim().min(2).max(100),
     category: z.string().trim().min(2).max(60),
     description: z.string().trim().min(10).max(1000),
     technologies: z.array(z.string().trim().min(1).max(40)).min(1).max(15),
-    githubUrl: z.string().url().max(2048).refine((value) => {
-        try {
-            const url = new URL(value);
-            return url.protocol === "https:" || url.protocol === "http:";
-        }
-        catch {
-            return false;
-        }
-    }, { message: "GitHub URL must use HTTP or HTTPS." }),
+    githubUrl: z.string().url().max(2048).refine(httpUrl, {
+        message: "GitHub URL must use HTTP or HTTPS.",
+    }),
     featured: z.boolean().default(false),
+    imageUrl: z.string().trim().max(2048).default("").refine((value) => {
+        if (!value)
+            return true;
+        if (value.startsWith("/") && !value.startsWith("//")) {
+            return true;
+        }
+        return httpUrl(value);
+    }, {
+        message: "Image URL must be an HTTP/HTTPS URL or a local asset path.",
+    }),
 });
 function formatProject(row) {
     return {
@@ -28,6 +41,7 @@ function formatProject(row) {
         technologies: JSON.parse(row.technologies),
         githubUrl: row.githubUrl,
         featured: row.featured === 1,
+        imageUrl: row.imageUrl || "",
     };
 }
 function parseProjectId(value) {
@@ -115,11 +129,12 @@ router.post("/", requireAdmin, (req, res) => {
         description,
         technologies,
         githubUrl,
-        featured
+        featured,
+        imageUrl
       )
-      VALUES (?, ?, ?, ?, ?, ?)
+      VALUES (?, ?, ?, ?, ?, ?, ?)
     `);
-        const inserted = insert.run(project.title, project.category, project.description, JSON.stringify(project.technologies), project.githubUrl, project.featured ? 1 : 0);
+        const inserted = insert.run(project.title, project.category, project.description, JSON.stringify(project.technologies), project.githubUrl, project.featured ? 1 : 0, project.imageUrl);
         const row = db
             .prepare("SELECT * FROM projects WHERE id = ?")
             .get(Number(inserted.lastInsertRowid));
@@ -166,10 +181,11 @@ router.put("/:id", requireAdmin, (req, res) => {
         description = ?,
         technologies = ?,
         githubUrl = ?,
-        featured = ?
+        featured = ?,
+        imageUrl = ?
       WHERE id = ?
     `);
-        const updated = update.run(project.title, project.category, project.description, JSON.stringify(project.technologies), project.githubUrl, project.featured ? 1 : 0, id);
+        const updated = update.run(project.title, project.category, project.description, JSON.stringify(project.technologies), project.githubUrl, project.featured ? 1 : 0, project.imageUrl, id);
         if (updated.changes === 0) {
             res.status(404).json({
                 success: false,

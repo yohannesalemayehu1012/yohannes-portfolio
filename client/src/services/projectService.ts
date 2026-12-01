@@ -10,6 +10,7 @@ export interface Project {
   technologies: string[];
   githubUrl: string;
   featured: boolean;
+  imageUrl: string;
 }
 
 export type ProjectInput = Omit<Project, "id">;

@@ -443,6 +443,20 @@ function App() {
               ) : (
                 filteredProjects.map((project) => (
                   <article className="project-card" key={project.id}>
+                    {project.imageUrl && (
+                      <div className="project-image-wrapper">
+                        <img
+                          className="project-image"
+                          src={project.imageUrl}
+                          alt={`${project.title} project preview`}
+                          loading="lazy"
+                          onError={(event) => {
+                            event.currentTarget.style.display = "none";
+                          }}
+                        />
+                      </div>
+                    )}
+
                     {project.featured && (
                       <span className="featured-label">Featured</span>
                     )}
